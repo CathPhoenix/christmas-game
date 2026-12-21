@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who's Most Likely To… Christmas Edition (online)</title>
+<style>
+  :root{--cream:#fbf3e4;--paper:#fffaf0;--red:#d7322b;--blue:#1f3fa6;--green:#2f7d4f;--ink:#2a2230;
+    --yellow:#fbe7a1;--sky:#cfe3f5;--mint:#cfe8c9;--pink:#f6cfc4}
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{font-family:"Segoe UI",system-ui,sans-serif;color:var(--ink);
+    background:var(--cream) radial-gradient(circle at 1px 1px,rgba(0,0,0,.05) 1px,transparent 0) 0 0/22px 22px}
+  .snow span{position:fixed;top:-20px;color:#c9d6e8;pointer-events:none;animation:snow linear infinite;z-index:0}
+  @keyframes snow{to{transform:translateY(110vh) rotate(360deg)}}
+  header{text-align:center;padding:20px 10px 0;position:relative;z-index:1}
+  .bubble{display:inline-block;background:#fff;border:6px solid var(--red);border-radius:40px;padding:10px 34px 14px;position:relative;transform:rotate(-2deg);box-shadow:6px 6px 0 rgba(0,0,0,.12)}
+  .bubble::after{content:"";position:absolute;bottom:-26px;left:60px;border:14px solid transparent;border-top:18px solid var(--red)}
+  h1{margin:0;font-size:clamp(2rem,5.5vw,3.8rem);line-height:1;font-weight:900;letter-spacing:1px}
+  h1 .r{color:var(--red)} h1 .b{color:var(--blue)}
+  .xmas{display:inline-block;margin-top:16px;background:var(--green);color:#fff;font-weight:900;padding:6px 18px;border-radius:8px;transform:rotate(1.5deg);letter-spacing:2px}
+  main{max-width:1100px;margin:0 auto;padding:16px;position:relative;z-index:1}
+  .hidden{display:none!important}
+  button{font:inherit;font-weight:800;border:3px solid var(--ink);border-radius:14px;padding:11px 20px;cursor:pointer;background:#fff;color:var(--ink);box-shadow:4px 4px 0 var(--ink);transition:transform .08s}
+  button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+  button.red{background:var(--red);color:#fff} button.blue{background:var(--blue);color:#fff} button.green{background:var(--green);color:#fff}
+  button.plain{box-shadow:none;border-width:2px;padding:6px 12px;font-size:.9rem}
+  .notes{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:10px 0 6px}
+  @media(max-width:850px){.notes{grid-template-columns:repeat(2,1fr)}}
+  .note{padding:16px;border-radius:4px;box-shadow:3px 4px 0 rgba(0,0,0,.12);font-size:.95rem;line-height:1.4}
+  .note:nth-child(1){background:var(--yellow);transform:rotate(-1.5deg)} .note:nth-child(2){background:var(--sky);transform:rotate(1deg)}
+  .note:nth-child(3){background:var(--mint);transform:rotate(-.5deg)} .note:nth-child(4){background:var(--pink);transform:rotate(1.5deg)}
+  .note h3{margin:0 0 6px;font-size:1.25rem;font-weight:900}
+  .note small{opacity:.75;font-style:italic}
+  .panel{background:var(--paper);border:3px solid var(--ink);border-radius:18px;padding:18px;margin:18px 0;box-shadow:5px 5px 0 rgba(0,0,0,.1)}
+  .panel h2{margin:0 0 12px;color:var(--red)}
+  input,select,textarea{font:inherit;padding:10px 12px;border-radius:10px;border:2px solid var(--ink);background:#fff;color:var(--ink)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .chip{background:var(--sky);border:2px solid var(--ink);padding:5px 12px;border-radius:999px;font-weight:800;display:flex;gap:8px}
+  .chip b{cursor:pointer;opacity:.5} .chip b:hover{opacity:1}
+  label.check{display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:600}
+  label.check input{width:20px;height:20px}
+  .muted{opacity:.7;font-size:.9rem}
+
+  /* Game */
+  .stage{display:grid;grid-template-columns:1fr 300px;gap:22px;align-items:start}
+  @media(max-width:850px){.stage{grid-template-columns:1fr}}
+  .card{position:relative;background:#fff;border:3px solid var(--ink);border-radius:24px;min-height:400px;padding:26px 26px 22px 70px;display:flex;flex-direction:column;box-shadow:8px 8px 0 rgba(0,0,0,.15);overflow:hidden}
+  .card.flip{animation:flip .45s ease} @keyframes flip{0%{transform:rotateY(90deg) scale(.9)}100%{transform:none}}
+  .side{position:absolute;left:14px;top:26px;bottom:26px;width:40px;background:var(--red);color:#fff;border-radius:10px;writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;font-weight:900;letter-spacing:2px;font-size:.95rem;display:flex;align-items:center;justify-content:center}
+  .q{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;border:5px solid var(--red);border-radius:34px;padding:24px;margin:6px 0 16px;position:relative}
+  .q::after{content:"";position:absolute;bottom:-24px;left:50px;border:12px solid transparent;border-top:16px solid var(--red)}
+  .q div{font-size:clamp(1.6rem,3.8vw,2.7rem);font-weight:800;color:var(--blue);line-height:1.2}
+  .q .lead{display:block;font-size:.6em;color:var(--ink);font-weight:700;margin-bottom:6px}
+  .foot{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:.85rem;letter-spacing:1px;margin-top:10px}
+  .tag{background:var(--yellow);border:2px solid var(--ink);padding:2px 10px;border-radius:6px}
+  .count{position:absolute;inset:0;background:rgba(255,250,240,.95);display:grid;place-items:center;z-index:3}
+  .count div{font-size:clamp(5rem,18vw,12rem);font-weight:900;color:var(--red);animation:pop .9s ease}
+  .count div.point{font-size:clamp(3rem,10vw,6rem);color:var(--blue)}
+  @keyframes pop{0%{transform:scale(2.2);opacity:0}30%{transform:scale(1);opacity:1}}
+  .result{position:absolute;inset:0;background:var(--paper);display:grid;place-items:center;text-align:center;z-index:4;cursor:pointer;padding:20px}
+  .result .rh{font-size:clamp(1.2rem,2.6vw,1.8rem);font-weight:800;color:var(--green)}
+  .result .rn{font-size:clamp(2.6rem,8vw,5.5rem);font-weight:900;color:var(--red);line-height:1.05;margin:6px 0 10px;animation:pop .7s ease}
+  .result .rv{font-size:1.05rem;line-height:1.6}
+  .vtimer{font-size:2.6rem;font-weight:900;color:var(--red);line-height:1}
+  .vchip{border:2px solid var(--ink);border-radius:999px;padding:4px 12px;font-weight:700;background:#fff}
+  .vchip.done{background:var(--mint)} .vchip.off{opacity:.45;border-style:dashed}
+  .url{font-size:clamp(1.3rem,3vw,2rem);font-weight:900;color:var(--blue);background:#fff;border:3px dashed var(--blue);border-radius:12px;padding:6px 14px;display:inline-block;user-select:all}
+  .controls{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:20px}
+  .controls button{font-size:1.1rem}
+  .pick{background:var(--paper);border:3px dashed var(--red);border-radius:18px;padding:14px;margin-top:18px;text-align:center}
+  .pick h3{margin:0 0 10px}
+  .pick .row{justify-content:center}
+  .pick button.on{background:var(--yellow)}
+  .status{text-align:center;margin-top:10px;font-size:.9rem;opacity:.75}
+
+  .board{background:var(--paper);border:3px solid var(--ink);border-radius:18px;padding:14px;box-shadow:5px 5px 0 rgba(0,0,0,.1)}
+  .board h3{margin:0 0 10px;text-align:center;color:var(--red);letter-spacing:2px}
+  .p{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;margin-bottom:6px;background:#fff;border:2px solid var(--ink)}
+  .p.bump{animation:bump .5s} @keyframes bump{50%{transform:scale(1.07);background:var(--yellow)}}
+  .p .nm{flex:1;font-weight:800;cursor:pointer;border-radius:6px}
+  .p .nm:hover{text-decoration:line-through;color:var(--red)}
+  .p .cards{font-size:.85rem;letter-spacing:-3px}
+  .p .sc{font-weight:900;font-size:1.4rem;color:var(--red);min-width:28px;text-align:right}
+  .p .minus{border:none;box-shadow:none;padding:0 6px;background:none;opacity:.35}
+  .p .minus:hover{opacity:1}
+  .p.lead .nm::after{content:" 🎄"}
+  .bar{height:6px;background:#eee;border-radius:3px;overflow:hidden;margin-top:3px}
+  .bar i{display:block;height:100%;background:var(--red)}
+
+  .winner{position:fixed;inset:0;background:rgba(251,243,228,.96);display:grid;place-items:center;z-index:10;text-align:center;padding:20px}
+  .winner h2{font-size:clamp(1.4rem,3vw,2rem);margin:0;color:var(--green)}
+  .winner .nm{font-size:clamp(3rem,10vw,6.5rem);font-weight:900;color:var(--red);line-height:1.05}
+  .confetti{position:fixed;top:-20px;width:12px;height:16px;z-index:11;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+  table.deck{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:10px}
+  table.deck td{padding:6px;border-bottom:1px solid rgba(0,0,0,.1)}
+  table.deck td:last-child{text-align:right;width:50px}
+  kbd{background:#fff;border:2px solid var(--ink);border-radius:5px;padding:0 6px;font-weight:800;font-size:.85em}
+</style>
+</head>
+<body>
+<div class="snow" id="snow"></div>
+
+<header>
+  <div class="bubble"><h1><span class="r">WHO'S MOST</span> <span class="b">LIKELY TO…</span></h1></div><br>
+  <div class="xmas">🎄 CHRISTMAS EDITION 🎄</div>
+</header>
+
+<main>
+<!-- SETUP -->
+<section id="setup">
+  <div class="panel" style="background:transparent;border:none;box-shadow:none;padding:0">
+    <h2 style="text-align:center;font-size:1.8rem;margin-bottom:6px">How to play</h2>
+    <div class="notes">
+      <div class="note"><h3>1. Ask it</h3>Someone reads the question on the screen out loud. Make it dramatic.</div>
+      <div class="note"><h3>2. Count down</h3>Press <b>Count down</b>. On "POINT!", everyone points at the person who fits best.<br><small>No pointing at yourself! Be honest, but be brutal.</small></div>
+      <div class="note"><h3>3. Own it</h3>Whoever has the most fingers pointing at them "wins" the card. Click their name to give it to them.<br><small>A tie? Give it to everyone who tied.</small></div>
+      <div class="note"><h3>4. Winner?</h3>Play as long as you like. Press <b>🏁 End game</b> and whoever has the most cards is crowned the official <b>Christmas Hot Mess</b>.<br><small>Or play until the turkey wears off.</small></div>
+    </div>
+    <p style="text-align:center;margin:14px 0 4px"><b>📱 Playing on phones?</b> Everyone votes secretly on their phone instead of pointing, and the screen reveals who got the most votes.</p>
+    <p class="muted" style="text-align:center">Keys: <kbd>Space</kbd> next card · <kbd>C</kbd> count down · <kbd>1</kbd>–<kbd>9</kbd> pick a player · <kbd>Enter</kbd> give the card · <kbd>E</kbd> end phone voting · <kbd>Delete</kbd> remove card</p>
+  </div>
+
+  <div class="panel">
+    <h2>1. How are you voting?</h2>
+    <div class="row" style="gap:24px">
+      <label class="check"><input type="radio" name="mode" value="point" checked> 👉 Point with fingers <span class="muted">(no phones)</span></label>
+      <label class="check"><input type="radio" name="mode" value="phone" id="modePhone"> 📱 Vote on phones</label>
+    </div>
+    <div id="noServer" class="muted hidden" style="margin-top:12px">
+      To vote on phones, close this page and double-click <b>Start phone game</b> in the game folder instead. It starts a small helper on this laptop that the phones connect to.
+    </div>
+    <div id="phoneSetup" class="hidden" style="margin-top:14px">
+      <div class="row" style="gap:22px;align-items:center">
+        <img id="qrBig" alt="QR code to join" style="width:220px;height:220px;border:3px solid var(--ink);border-radius:12px;background:#fff">
+        <div style="flex:1;min-width:240px">
+          <p style="margin:0 0 8px;font-size:1.15rem"><b>📷 Scan with your phone camera</b> to join<br><span class="muted">(works from anywhere in the world, on wifi or mobile data)</span></p>
+          <p style="margin:0 0 6px">Or go to this address and type the game code:</p>
+          <div class="url" id="joinUrl">…</div>
+          <p style="margin:10px 0 0;font-size:1.1rem">Game code: <b id="gameCode" style="font-size:2rem;letter-spacing:4px;color:var(--red)">····</b></p>
+          <p id="netStatus" style="margin:6px 0 0;font-weight:700">⏳ Connecting to the internet…</p>
+          <p class="muted">They tap their name if you've typed it below, or type their own.<br><a href="#" id="newCode" style="color:inherit">Get a new game code</a></p>
+        </div>
+      </div>
+      <label>Time to vote <select id="voteSecs"><option>10</option><option selected>15</option><option>20</option><option>30</option></select> seconds</label>
+      <p class="muted" style="margin-bottom:0">Voting ends as soon as every connected phone has voted, or when the time runs out. The most votes wins the card. A tie gives everyone tied a card. Nobody can vote for themselves.</p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>2. Who's playing?</h2>
+    <div class="row" id="manualAdd">
+      <input id="pname" placeholder="Name" maxlength="18" style="flex:1;min-width:200px">
+      <button class="blue" id="addPlayer">Add</button>
+    </div>
+    <p id="phoneJoinNote" class="hidden" style="margin:8px 0 0"><b>📱 Type everyone's names here</b> if you like. Each person then taps their own name on their phone. Anyone not on the list can type their own name on their phone instead.</p>
+    <label class="check hidden" id="includeAllBox" style="margin-top:8px"><input type="checkbox" id="includeAll"> 👥 Include all names <span class="muted">(people without a phone can still be voted for)</span></label>
+    <div class="chips" id="chips"></div>
+    <p class="muted" style="margin-bottom:0">Best with 3 to 10 people. <span id="phoneLegend" class="hidden">📱 = phone connected. No 📱 = not joined on a phone yet.</span></p>
+  </div>
+
+  <div class="panel">
+    <h2>3. Pick your questions</h2>
+    <div class="row" style="gap:24px">
+      <label class="check"><input type="checkbox" id="useFamily" checked> 🎁 Classic Christmas <span class="muted">(fine for everyone)</span></label>
+      <label class="check"><input type="checkbox" id="useCheeky" checked> 🍷 Cheeky grown-ups <span class="muted">(a bit saucier, still OK with teens around)</span></label>
+      <label class="check"><input type="checkbox" id="useCustom" checked> ✍️ Our own (<span id="customCount">0</span>)</label>
+    </div>
+    <div id="removedRow" class="row hidden" style="margin-top:12px">
+      <span class="muted"><span id="removedCount">0</span> card(s) removed.</span>
+      <button class="plain" id="restoreRemoved">Bring them back</button>
+    </div>
+    <div class="row" style="margin-top:14px;gap:24px">
+      <label class="check"><input type="checkbox" id="sound" checked> Sound effects</label>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>✍️ Add your own questions</h2>
+    <p class="muted" style="margin-top:0">Inside jokes welcome. You can leave out the "Who's most likely to" part. Paste lots at once, one per line.</p>
+    <textarea id="bulk" rows="3" style="width:100%" placeholder="burn the roast potatoes again&#10;fall asleep before the King's speech"></textarea>
+    <div class="row" style="margin-top:8px">
+      <button class="green" id="addBulk">Add questions</button>
+      <span id="bulkMsg" style="font-weight:700"></span>
+      <span style="flex:1"></span>
+      <button class="plain" id="toggleCards">👁 View our questions (<span id="customCount2">0</span>)</button>
+    </div>
+    <div id="cardList" class="hidden">
+      <table class="deck" id="customTable"></table>
+      <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="plain" id="clearCustom">Delete all our questions</button></div>
+    </div>
+  </div>
+
+  <div style="text-align:center;margin:24px 0">
+    <button class="red" id="start" style="font-size:1.6rem;padding:16px 44px">👉 Let's play!</button>
+  </div>
+</section>
+
+<!-- GAME -->
+<section id="game" class="hidden">
+  <div class="stage">
+    <div>
+      <div class="card" id="card">
+        <div class="side">WHO'S MOST LIKELY TO</div>
+        <div class="q"><div><span class="lead">Who's most likely to…</span><span id="qtext"></span></div></div>
+        <div class="foot"><span>👉 POINT TO THE CULPRIT!</span><span class="tag" id="qtag">🎁</span></div>
+        <div class="count hidden" id="count"><div id="countNum">3</div></div>
+        <div class="result hidden" id="result"><div><div class="rh" id="rHead"></div><div class="rn" id="rName"></div><div class="rv" id="rVotes"></div></div></div>
+      </div>
+
+      <div class="pick" id="pick">
+        <h3>Who got the most fingers? <span class="muted" style="font-weight:600">(pick more than one for a tie)</span></h3>
+        <div class="row" id="pickBtns"></div>
+        <div class="row" style="margin-top:12px">
+          <button class="red" id="give">🎁 Give them the card (Enter)</button>
+        </div>
+      </div>
+
+      <div class="pick hidden" id="votePanel">
+        <h3 id="voteHead">📱 Vote on your phones!</h3>
+        <div class="vtimer" id="vtimer"></div>
+        <div class="row" id="voters" style="margin-top:10px"></div>
+        <div class="row" style="margin-top:12px"><button class="plain" id="endVote">⏹ End voting now (E)</button></div>
+        <div class="row" style="justify-content:center;margin-top:10px;gap:10px">
+          <img id="qrSmall" alt="QR code to join" style="width:90px;height:90px;border:2px solid var(--ink);border-radius:8px;background:#fff">
+          <p class="muted" style="margin:0;text-align:left">Joining late?<br>Scan this, or go to<br><b id="joinUrl2"></b><br>code <b id="gameCode2" style="color:var(--red);letter-spacing:2px"></b></p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="blue" id="countBtn">⏱ Count down (C)</button>
+        <button id="next">Next card ▶ (Space)</button>
+        <button class="plain" id="removeCard">🗑 Remove card</button>
+        <button class="red" id="endGame">🏁 End game</button>
+      </div>
+      <div class="status" id="status"></div>
+    </div>
+
+    <div class="board">
+      <h3>🎄 CARDS WON 🎄</h3>
+      <div id="players"></div>
+      <p class="muted" style="text-align:center;font-size:.8rem;margin:6px 0 0">Someone leaving? Click their name to remove them.</p>
+      <div class="row" style="justify-content:center;margin-top:12px">
+        <button class="plain" id="menu">⚙ Setup</button>
+        <button class="plain" id="reset">Reset</button>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<div class="winner hidden" id="winner">
+  <div>
+    <h2 id="winTitle">🏆 The official Christmas Hot Mess is… 🏆</h2>
+    <div class="nm" id="winName"></div>
+    <p id="winInfo" style="font-size:1.3rem;font-weight:700"></p>
+    <div id="winCards" class="muted" style="max-width:640px;margin:0 auto 10px;text-align:left"></div>
+    <div class="controls"><button class="red" id="again">New game</button><button id="keep">Back to the game</button></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="net.js"></script>
+<script>
+// ---------- Questions (all original) ----------
+const FAMILY = [
+  "open a present before Christmas Day",
+  "still be in their pyjamas at 4pm",
+  "eat all the chocolate from the advent calendar on day one",
+  "cry at a Christmas advert",
+  "fall asleep on the sofa after dinner",
+  "forget to buy a present for someone",
+  "re-gift a present to the person who gave it to them",
+  "put the Christmas tree up in November",
+  "get tangled in the Christmas lights",
+  "eat the last roast potato without asking",
+  "set off the smoke alarm cooking Christmas dinner",
+  "wear the paper crown from the cracker all day",
+  "still have presents to wrap at midnight on Christmas Eve",
+  "leave the price tag on a present",
+  "say \"I'm not hungry\" and then eat seconds",
+  "fake a smile at a terrible present",
+  "hide the Quality Street wrappers so nobody knows",
+  "sneak the dog some turkey under the table",
+  "demand a rematch at every game",
+  "break their New Year's resolution by 2 January"
+];
+const CHEEKY = [
+  "have one too many at the Christmas party",
+  "dance on a table at the office party",
+  "forget how they got home from the Christmas party",
+  "start the Baileys before 10am",
+  "claim they're doing Dry January and last until the 3rd",
+  "pour themselves a glass 'just to taste the wine for the gravy'",
+  "drunk-text an ex at New Year",
+  "accidentally reply-all to the whole family group chat",
+  "regret a decision they made under the mistletoe",
+  "hang mistletoe in a very suspicious spot",
+  "give a lingerie voucher as a present and make everyone blush",
+  "bring up politics at Christmas dinner",
+  "accidentally swear in front of Grandma",
+  "pretend the dog ate the present they forgot to buy",
+  "pretend to love a present and return it on Boxing Day",
+  "buy all their presents on Christmas Eve at the petrol station",
+  "buy something wildly inappropriate for Secret Santa",
+  "eat the kids' selection box",
+  "undo their belt button at the dinner table",
+  "not get dressed between Christmas and New Year",
+  "fall asleep before midnight on New Year's Eve",
+  "lose track of what day it is between Christmas and New Year",
+  "cheat at the Christmas quiz",
+  "book a holiday to escape next Christmas",
+  "say \"just one more drink\" five times",
+  "order shots for the whole table",
+  "lose their phone on a night out",
+  "get into a deep and meaningful chat in the kitchen at 2am",
+  "fall asleep at a party with their coat still on",
+  "become best friends with a stranger in the pub toilets",
+  "cry happy tears after two glasses of prosecco",
+  "start a conga line at a wedding",
+  "still be dancing when the lights come on",
+  "order a kebab at 3am and swear it was the best meal of their life",
+  "say \"I'm only staying for one\" and leave at closing time",
+  "be banned from a karaoke bar",
+  "wake up still wearing last night's make-up",
+  "hide a hangover at work and fool absolutely nobody",
+  "sing a power ballad at full volume in the car",
+  "send a text to the wrong person",
+  "send a voice note they instantly regret",
+  "stalk an ex on social media",
+  "have the most embarrassing search history",
+  "accidentally like a photo from three years ago while snooping",
+  "go viral for all the wrong reasons",
+  "take 40 selfies to get one good one",
+  "leave someone on read for a week",
+  "have 10,000 unread emails",
+  "argue with a stranger in the comments section",
+  "have a secret crush on a celebrity they'd never admit to",
+  "get caught checking someone out",
+  "steal the duvet every single night",
+  "have a secret 'hall pass' celebrity list",
+  "still not know their partner's shoe size",
+  "forget their wedding anniversary",
+  "win every argument with their other half",
+  "sulk for a whole day over something tiny",
+  "text their partner from the next room instead of getting up",
+  "secretly watch ahead on a series they promised to watch together",
+  "hide a new purchase and say \"What, this old thing?\"",
+  "have a pet name for their partner that's way too embarrassing to say out loud",
+  "fake being asleep to get out of the school run",
+  "leave their socks everywhere except the wash basket",
+  "blame their partner for something they did",
+  "rearrange the dishwasher after their partner has loaded it",
+  "be the bossy one in the relationship",
+  "get a bit too competitive with their partner at board games",
+  "spend the whole wedding speech crying",
+  "have a wedding with the most drama",
+  "elope to Vegas",
+  "go on a romantic weekend away and argue the whole time",
+  "say \"I'm fine\" when they are definitely not fine",
+  "send their partner to the shops with a list and still get the wrong thing",
+  "snore so loudly their partner sleeps on the sofa",
+  "be married to their phone",
+  "spend all their money in the first week of the month",
+  "have a secret online shopping habit",
+  "hide shopping bags in the car boot",
+  "buy something expensive and lie about the price",
+  "sign up for a gym and never go",
+  "quit their job in a dramatic fashion",
+  "become a millionaire and lose it all",
+  "start a side hustle that lasts a week",
+  "get a tattoo they regret",
+  "fall for a get-rich-quick scheme",
+  "have a mid-life crisis and buy a sports car",
+  "run away to join a circus",
+  "walk into a glass door",
+  "fart and blame the dog",
+  "laugh at completely the wrong moment",
+  "call their teacher or boss 'Mum' by accident",
+  "wave back at someone who was waving at someone else",
+  "pretend to know a song and mumble all the words",
+  "eat food that fell on the floor",
+  "fake a phone call to avoid talking to someone",
+  "hide from a neighbour in the supermarket",
+  "wear pyjama bottoms on a video call",
+  "pretend to be busy to get out of plans",
+  "binge a whole series in one weekend",
+  "order a takeaway even though there's food in the fridge",
+  "still be in bed at noon on a Saturday",
+  "snore loudest",
+  "overshare at the dinner table",
+  "start a family argument over a board game",
+  "get caught gossiping",
+  "give a speech nobody asked for",
+  "have a secret favourite child or sibling",
+  "invent an excuse to leave a party early",
+  "lock themselves in the bathroom for some peace and quiet",
+  "be the reason the board game gets packed away",
+  "become their parents and not even notice",
+  "tell the same story for the hundredth time",
+  "get kicked out of a group chat",
+  "know everyone's business on the street"
+];
+
+// ---------- Helpers & state ----------
+const $=id=>document.getElementById(id);
+function load(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
+function save(){try{lists[mode]=players;localStorage.setItem("mlt_lists",JSON.stringify(lists));localStorage.setItem("mlt_mode",JSON.stringify(mode));localStorage.setItem("mlt_players",JSON.stringify(players));localStorage.setItem("mlt_custom",JSON.stringify(custom));localStorage.setItem("mlt_removed",JSON.stringify(removed))}catch(e){}}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+let mode=load("mlt_mode","point");
+const lists=load("mlt_lists",null)||{point:load("mlt_players",[]),phone:[]};
+let players=lists[mode]||(lists[mode]=[]), custom=load("mlt_custom",[]), removed=load("mlt_removed",[]);
+const newId=()=>Math.random().toString(36).slice(2,10);
+[lists.point,lists.phone].forEach(l=>l.forEach(p=>{p.won=p.won||[];p.id=p.id||newId();}));
+let server=false, net=null, roundId=null, handled=null, removedIds=new Set();
+const phoneMode=()=>mode==="phone"&&server;
+let deck=[], current=null, picked=new Set(), given=false, dealt=0;
+
+// snow
+for(let i=0;i<22;i++){const s=document.createElement("span");s.textContent="❄";s.style.left=Math.random()*100+"vw";s.style.fontSize=(10+Math.random()*16)+"px";s.style.animationDuration=(8+Math.random()*12)+"s";s.style.animationDelay=(-Math.random()*20)+"s";$("snow").appendChild(s)}
+
+// ---------- Setup ----------
+function renderChips(){
+  $("chips").innerHTML=players.map((p,i)=>`<span class="chip">${i+1}. ${esc(p.name)}${isOnline(p.id)?" 📱":""} <b data-i="${i}">✕</b></span>`).join("")||(mode==="phone"?`<span class="muted">Nobody yet. Type names above, or scan the QR code with your phone.</span>`:`<span class="muted">Add at least 3 players</span>`);
+}
+$("chips").onclick=e=>{if(e.target.dataset.i!==undefined){removedIds.add(players[+e.target.dataset.i].id);players.splice(+e.target.dataset.i,1);save();pushPlayers();renderChips()}};
+function addPlayer(){const n=$("pname").value.trim();if(!n)return;if(players.length>=12){alert("Up to 12 players");return}
+  if(players.some(p=>p.name.toLowerCase()===n.toLowerCase())){alert("That name is already in");return}
+  players.push({id:newId(),name:n,won:[]});$("pname").value="";save();pushPlayers();renderChips();$("pname").focus()}
+$("addPlayer").onclick=addPlayer; $("pname").onkeydown=e=>{if(e.key==="Enter")addPlayer()};
+
+function clean(q){return q.trim().replace(/^who('?s| is)? most likely to\s*/i,"").replace(/\?+$/,"").trim()}
+function renderCustom(){
+  $("customCount").textContent=custom.length; $("customCount2").textContent=custom.length;
+  $("customTable").innerHTML=custom.map((q,i)=>`<tr><td>…${esc(q)}?</td><td><button class="plain" data-i="${i}">✕</button></td></tr>`).join("");
+}
+$("customTable").onclick=e=>{if(e.target.dataset.i!==undefined){custom.splice(+e.target.dataset.i,1);save();renderCustom()}};
+$("addBulk").onclick=()=>{let n=0;$("bulk").value.split(/\r?\n/).map(clean).filter(Boolean).forEach(q=>{custom.push(q);n++});
+  save();renderCustom();$("bulkMsg").textContent=n?`Added ${n} question${n===1?"":"s"}`:"Type a question first";if(n)$("bulk").value=""};
+$("toggleCards").onclick=()=>{const open=$("cardList").classList.toggle("hidden")===false;
+  $("toggleCards").innerHTML=(open?"🙈 Hide our questions":"👁 View our questions")+` (<span id="customCount2">${custom.length}</span>)`};
+$("clearCustom").onclick=()=>{if(custom.length&&confirm(`Delete all ${custom.length} of your own questions? This can't be undone.`)){custom=[];save();renderCustom()}};
+function renderRemoved(){$("removedCount").textContent=removed.length;$("removedRow").classList.toggle("hidden",!removed.length)}
+$("restoreRemoved").onclick=()=>{removed=[];save();renderRemoved()};
+
+function buildDeck(){
+  let d=[];
+  if($("useFamily").checked)d.push(...FAMILY.map(q=>({q,tag:"🎁 Classic"})));
+  if($("useCheeky").checked)d.push(...CHEEKY.map(q=>({q,tag:"🍷 Cheeky"})));
+  d=d.filter(c=>!removed.includes(c.q));
+  if($("useCustom").checked)d.push(...custom.map(q=>({q,tag:"✍️ Ours",custom:true})));
+  return shuffle(d);
+}
+
+// ---------- Game ----------
+$("start").onclick=()=>{
+  if(players.length<3&&!confirm("This game works best with at least 3 players. Play anyway?"))return;
+  if(players.length<2){alert("Add at least 2 players");return}
+  deck=buildDeck();dealt=0; if(!deck.length){alert("Pick at least one set of questions");return}
+  if(mode==="phone"&&!server){alert("Phone voting needs the phone helper running. Double-click 'Start phone game' in the game folder, or pick 'Point with fingers'.");return}
+  if(phoneMode()&&!players.some(p=>isOnline(p.id))&&!confirm("No phones are connected yet. Start anyway? (People can join during the game.)"))return;
+  applyMode();
+  $("setup").classList.add("hidden");$("game").classList.remove("hidden");renderPlayers();nextCard();
+};
+$("menu").onclick=()=>{if(server)api("/api/idle",{}).catch(()=>{});roundId=null;$("game").classList.add("hidden");$("setup").classList.remove("hidden");renderChips();renderCustom();renderRemoved()};
+
+function nextCard(){
+  if(!deck.length){deck=buildDeck();dealt=0;if(!deck.length)return}
+  current=deck.pop();dealt++;picked.clear();given=false;
+  const card=$("card");card.classList.remove("flip");void card.offsetWidth;card.classList.add("flip");
+  $("qtext").textContent=current.q+"?";$("qtag").textContent=current.tag;
+  $("count").classList.add("hidden"); $("result").classList.add("hidden");
+  renderPick();
+  if(phoneMode()){
+    roundId=null; $("voteHead").textContent="📱 Vote on your phones!"; $("vtimer").textContent=$("voteSecs").value; $("voters").innerHTML="";
+    api("/api/round",{q:current.q,seconds:+$("voteSecs").value}).then(st=>{roundId=st.round.id;net=st;renderVote()}).catch(()=>{$("voteHead").textContent="⚠ Something went wrong starting the vote. Press Next card to try again."});
+  }
+  $("status").textContent=`Card ${dealt} · ${deck.length} left`;
+  blip(520,.06);
+}
+function renderPick(){
+  $("pickBtns").innerHTML=players.map((p,i)=>`<button class="${picked.has(i)?"on":""}" data-i="${i}">${i<9?`<kbd>${i+1}</kbd> `:""}${esc(p.name)}</button>`).join("");
+  $("give").disabled=!picked.size||given;
+  $("give").style.opacity=(!picked.size||given)?.5:1;
+  $("give").textContent=given?"✔ Card given! Press Next":picked.size>1?`🎁 Give all ${picked.size} a card (Enter)`:"🎁 Give them the card (Enter)";
+}
+$("pickBtns").onclick=e=>{const b=e.target.closest("button");if(b)togglePick(+b.dataset.i)};
+function togglePick(i){if(given||!players[i])return;picked.has(i)?picked.delete(i):picked.add(i);renderPick()}
+function give(){
+  if(!picked.size||given||!current)return;
+  given=true;
+  picked.forEach(i=>{players[i].won.push(current.q)});
+  save();renderPlayers([...picked]);renderPick();
+  blip(660,.1);setTimeout(()=>blip(880,.15),110);
+}
+$("give").onclick=give;
+
+let counting=false;
+function countdown(){
+  if(counting)return;counting=true;const o=$("count"),n=$("countNum");o.classList.remove("hidden");
+  const steps=["3","2","1","👉 POINT!"];let k=0;
+  (function step(){
+    n.textContent=steps[k];n.className=k===3?"point":"";void n.offsetWidth;n.style.animation="none";void n.offsetWidth;n.style.animation="";
+    blip(k===3?990:440,k===3?.35:.12);
+    k++; if(k<steps.length)setTimeout(step,900); else setTimeout(()=>{o.classList.add("hidden");counting=false},1800);
+  })();
+}
+$("countBtn").onclick=countdown; $("count").onclick=()=>{$("count").classList.add("hidden")};
+$("next").onclick=nextCard;
+
+function removeCard(){
+  if(!current)return;
+  if(current.custom){if(!confirm(`Delete this question for good?\n\n“${current.q}”`))return;const i=custom.indexOf(current.q);if(i>=0)custom.splice(i,1)}
+  else if(!removed.includes(current.q))removed.push(current.q);
+  save();renderCustom();renderRemoved();nextCard();
+}
+$("removeCard").onclick=removeCard;
+
+// ---------- Scoreboard ----------
+function renderPlayers(bump=[]){
+  const max=Math.max(0,...players.map(p=>p.won.length)), target=Math.max(1,max);
+  $("players").innerHTML=players.map((p,i)=>{const n=p.won.length;return `
+    <div class="p ${n===max&&max>0?"lead":""} ${bump.includes(i)?"bump":""}" title="${esc(p.won.map(q=>"…"+q+"?").join("\n"))}">
+      <div style="flex:1"><div class="nm" data-x="${i}" title="Click to remove ${esc(p.name)} from the game">${esc(p.name)}${isOnline(p.id)?" <span title='Phone connected'>📱</span>":""}</div><div class="bar"><i style="width:${Math.min(100,n/target*100)}%"></i></div></div>
+      <button class="minus" data-m="${i}" title="Take a card back">−</button>
+      <span class="sc">${n}</span>
+      <button class="minus" data-x="${i}" title="Remove ${esc(p.name)} from the game">✕</button>
+    </div>`}).join("");
+}
+$("players").onclick=e=>{
+  const m=e.target.dataset.m, xEl=e.target.closest("[data-x]"), x=xEl?xEl.dataset.x:undefined;
+  if(m!==undefined){players[m].won.pop();save();renderPlayers()}
+  if(x!==undefined){const p=players[+x];
+    if(!confirm(`Remove ${p.name} from the game?\n\nTheir ${p.won.length} card(s) will be lost. They can rejoin as a new player.`))return;
+    removedIds.add(p.id);players.splice(+x,1);picked.clear();save();pushPlayers();renderPlayers();renderPick();renderVote()}
+};
+$("reset").onclick=()=>{if(confirm("Reset everyone's cards to 0?")){players.forEach(p=>p.won=[]);save();renderPlayers()}};
+
+function endGame(){
+  const max=Math.max(0,...players.map(p=>p.won.length));
+  if(!max){alert("Nobody has won any cards yet!");return}
+  if(!confirm("End the game and crown the Christmas Hot Mess?"))return;
+  if(server)api("/api/idle",{}).catch(()=>{}); roundId=null;
+  win(players.filter(p=>p.won.length===max));
+}
+$("endGame").onclick=endGame;
+function win(ws){
+  $("winName").textContent=ws.map(p=>p.name).join(" & ");
+  $("winInfo").textContent=ws.length>1?`A tie! ${ws[0].won.length} cards of shame each, including…`:`${ws[0].won.length} cards of shame, including…`;
+  $("winCards").innerHTML=shuffle(ws.flatMap(p=>p.won.map(q=>(ws.length>1?p.name+": ":"")+"most likely to "+q))).slice(0,6).map(q=>`• ${esc(q.charAt(0).toUpperCase()+q.slice(1))}`).join("<br>");
+  $("winner").classList.remove("hidden");
+  [523,659,784,1047].forEach((f,k)=>setTimeout(()=>blip(f,.25),k*150));
+  const colors=["#d7322b","#1f3fa6","#2f7d4f","#fbe7a1"];
+  for(let k=0;k<120;k++){const c=document.createElement("div");c.className="confetti";c.style.left=Math.random()*100+"vw";c.style.background=colors[k%4];
+    c.style.animationDuration=(2+Math.random()*3)+"s";c.style.animationDelay=Math.random()+"s";document.body.appendChild(c);setTimeout(()=>c.remove(),6000)}
+}
+$("again").onclick=()=>{players.forEach(p=>p.won=[]);save();renderPlayers();$("winner").classList.add("hidden");deck=buildDeck();dealt=0;nextCard()};
+$("keep").onclick=()=>$("winner").classList.add("hidden");
+
+// ---------- Sound ----------
+let actx=null;
+function blip(f,d){if(!$("sound").checked)return;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();
+  const o=actx.createOscillator(),g=actx.createGain();o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(.18,actx.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+d)}catch(e){}}
+
+// ---------- Keys ----------
+document.addEventListener("keydown",e=>{
+  if($("game").classList.contains("hidden")||/INPUT|TEXTAREA/.test(e.target.tagName))return;
+  if(e.code==="Space"){e.preventDefault();nextCard()}
+  else if(e.key==="e"||e.key==="E"){if(phoneMode())endVote()}
+  else if(phoneMode())return;
+  else if(e.key==="c"||e.key==="C")countdown();
+  else if(e.key==="Enter"){e.preventDefault();give()}
+  else if(e.key==="Delete")removeCard();
+  else if(/^[1-9]$/.test(e.key))togglePick(+e.key-1);
+});
+
+// ---------- Phone voting ----------
+let srv=null, peer=null, gameCode=null, peerTries=0;
+function api(path,body){return new Promise((res,rej)=>{if(!srv)return rej(new Error("not ready"));try{res(JSON.parse(JSON.stringify(srv.handle(path,body||{},true))))}catch(e){rej(e)}})}
+function isOnline(id){return !!(net&&net.players.some(p=>p.id===id&&p.online))}
+function syncPhone(){if(server&&mode==="phone")api("/api/state").then(st=>{net=st;onNet();pushPlayers()}).catch(()=>{})}
+function pushPlayers(){if(server&&mode==="phone")api("/api/players",{players:players.map(p=>({id:p.id,name:p.name})),includeAll:$("includeAll").checked}).catch(()=>{})}
+$("includeAll").checked=load("mlt_includeAll",true);
+$("includeAll").onchange=()=>{try{localStorage.setItem("mlt_includeAll",JSON.stringify($("includeAll").checked))}catch(e){}pushPlayers()};
+function applyMode(){
+  const ph=phoneMode();
+  $("pick").classList.toggle("hidden",ph); $("countBtn").classList.toggle("hidden",ph); $("votePanel").classList.toggle("hidden",!ph);
+  $("phoneSetup").classList.toggle("hidden",!(mode==="phone"&&server)); $("noServer").classList.toggle("hidden",!(mode==="phone"&&!server));
+  $("phoneLegend").classList.toggle("hidden",!server);
+  $("phoneJoinNote").classList.toggle("hidden",mode!=="phone"); $("includeAllBox").classList.toggle("hidden",mode!=="phone");
+  document.querySelector(`input[name=mode][value=${mode}]`).checked=true;
+}
+document.querySelectorAll("input[name=mode]").forEach(r=>r.onchange=()=>{
+  save(); mode=r.value; players=lists[mode]||(lists[mode]=[]); picked.clear(); save(); applyMode(); renderChips(); syncPhone();
+});
+function endVote(){if(roundId!==null)api("/api/endround",{}).then(st=>{net=st;onNet()}).catch(()=>{})}
+$("endVote").onclick=endVote;
+$("result").onclick=()=>$("result").classList.add("hidden");
+
+function onNet(){
+  if(!net)return;
+  // phones that joined by typing their name
+  let changed=false;
+  if(mode==="phone")net.players.forEach(np=>{if(!removedIds.has(np.id)&&!players.some(p=>p.id===np.id)){players.push({id:np.id,name:np.name,won:[]});changed=true}});
+  if(changed){save();if(!net.players.every(np=>players.some(p=>p.id===np.id)))pushPlayers();renderPick()}
+  renderChips();
+  if(!$("game").classList.contains("hidden"))renderPlayers();
+  renderVote();
+  const r=net.round;
+  if(phoneMode()&&r&&r.id===roundId&&!r.open&&handled!==roundId)showResult(r.tally||{});
+}
+let lastVoteHtml="";
+function renderVote(){
+  if(!phoneMode()||!net)return;
+  const r=net.round, live=r&&r.id===roundId;
+  if(live&&r.open){$("vtimer").textContent=Math.ceil(r.remaining);$("voteHead").textContent=`📱 Vote on your phones! (${r.voted.length} of ${r.expected} voted)`}
+  else if(live){$("vtimer").textContent="✔";$("voteHead").textContent="📱 Voting closed"}
+  const html=players.map(p=>{const on=isOnline(p.id),v=live&&r.voted.includes(p.id);
+    return `<span class="vchip ${v?"done":""} ${!on&&!v?"off":""}">${v?"✔":on?"⏳":"📵"} ${esc(p.name)}</span>`}).join("");
+  if(html!==lastVoteHtml){$("voters").innerHTML=html;lastVoteHtml=html}
+  $("endVote").disabled=!(live&&r.open); $("endVote").style.opacity=(live&&r.open)?1:.4;
+}
+function showResult(tally){
+  handled=roundId;
+  const top=Math.max(0,...Object.values(tally));
+  const counted=players.map((p,i)=>({p,i,n:tally[p.id]||0})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n);
+  const winners=counted.filter(x=>x.n===top);
+  if(!winners.length){$("rHead").textContent="🤷 Nobody voted!";$("rName").textContent="";$("rVotes").textContent="No card this time. Press Next.";}
+  else{
+    $("rHead").textContent=winners.length>1?"🎯 It's a tie! The culprits are…":"🎯 The culprit is…";
+    $("rName").textContent=winners.map(x=>x.p.name).join(" & ");
+    $("rVotes").innerHTML=counted.map(x=>`${esc(x.p.name)}: <b>${x.n} vote${x.n===1?"":"s"}</b>`).join(" · ")+"<br><span class='muted'>Press Space for the next card</span>";
+    picked=new Set(winners.map(x=>x.i));given=false;give();
+  }
+  $("result").classList.remove("hidden");
+  blip(330,.15);setTimeout(()=>blip(990,.3),160);
+}
+function setNet(t){$("netStatus").textContent=t}
+function showJoin(){
+  const base=new URL("./",location.href).href, link=base+"?g="+gameCode, short=base.replace(/^https?:\/\//,"").replace(/\/$/,"");
+  $("joinUrl").textContent=short; $("joinUrl2").textContent=short;
+  $("gameCode").textContent=gameCode; $("gameCode2").textContent=gameCode;
+  $("qrBig").src=$("qrSmall").src=QR.dataUrl(link);
+}
+function startPeer(){
+  if(typeof Peer==="undefined"){setNet("⚠ Couldn't load the online part. Check this laptop is on the internet, then refresh the page.");return}
+  if(peer&&!peer.destroyed)peer.destroy();
+  peer=new Peer(MLT_PREFIX+gameCode);
+  peer.on("open",()=>{peerTries=0;setNet("✅ Online! People can join from anywhere.")});
+  peer.on("connection",conn=>{
+    conn.on("data",m=>{
+      if(!m||typeof m!=="object")return;
+      let res; try{res=srv.handle(String(m.path),m.body&&typeof m.body==="object"?m.body:{},false)}catch(e){res={ok:false,error:"Something went wrong"}}
+      try{conn.send({id:m.id,res})}catch(e){}
+    });
+  });
+  peer.on("disconnected",()=>{setNet("⏳ Reconnecting…");setTimeout(()=>{if(peer&&!peer.destroyed&&peer.disconnected)peer.reconnect()},2000)});
+  peer.on("error",e=>{
+    if(e.type==="peer-unavailable")return;            // a phone went away: not our problem
+    peerTries++;
+    // after a refresh the old game code can take up to a minute to free up
+    setNet(e.type==="unavailable-id"?"⏳ Getting the game code ready (this can take up to a minute after a refresh)…":"⚠ Lost the internet connection. Trying again…");
+    peer.destroy(); setTimeout(startPeer,e.type==="unavailable-id"?5000:4000);
+  });
+}
+$("newCode").onclick=e=>{e.preventDefault();
+  if(!confirm("Make a new game code? Anyone already connected will need to join again with the new code."))return;
+  gameCode=newGameCode();try{localStorage.setItem("mlt_code",JSON.stringify(gameCode))}catch(x){}showJoin();setNet("⏳ Connecting to the internet…");startPeer()};
+async function initServer(){
+  srv=new MLTServer(); server=true;
+  gameCode=load("mlt_code",null)||newGameCode(); try{localStorage.setItem("mlt_code",JSON.stringify(gameCode))}catch(e){}
+  if(mode!=="phone"){save();mode="phone";players=lists.phone||(lists.phone=[]);picked.clear();save();renderChips()}
+  showJoin(); applyMode(); syncPhone();
+  setInterval(()=>api("/api/state").then(st=>{net=st;onNet()}).catch(()=>{}),700);
+  startPeer();
+}
+
+// stop Space/Enter re-clicking the last button pressed
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(b)b.blur()});
+renderChips();renderCustom();renderRemoved();initServer();
+</script>
+</body>
+</html>
