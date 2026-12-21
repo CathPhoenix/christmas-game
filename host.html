@@ -166,6 +166,7 @@
     <div class="row" style="gap:24px">
       <label class="check"><input type="checkbox" id="useFamily" checked> 🎁 Classic Christmas <span class="muted">(fine for everyone)</span></label>
       <label class="check"><input type="checkbox" id="useCheeky" checked> 🍷 Cheeky grown-ups <span class="muted">(a bit saucier, still OK with teens around)</span></label>
+      <label class="check"><input type="checkbox" id="useExtra"> 🌶️ Extra cheeky <span class="muted">(adults only: not for when the teens are playing)</span></label>
       <label class="check"><input type="checkbox" id="useTeen"> 🎮 Teen cousins <span class="muted">(for the teens playing on their own: untick the other two)</span></label>
       <label class="check"><input type="checkbox" id="useCustom" checked> ✍️ Our own (<span id="customCount">0</span>)</label>
     </div>
@@ -287,6 +288,98 @@ const FAMILY = [
   "sneak the dog some turkey under the table",
   "demand a rematch at every game",
   "break their New Year's resolution by 2 January"
+];
+const EXTRA = [
+  "get kidnapped and be returned because they're too annoying",
+  "walk into a glass door and apologise to it",
+  "fall over while standing completely still",
+  "get into a stranger's car, put on their seatbelt and ask, \"Are we waiting on anyone else?\"",
+  "lose an argument with themselves in the shower",
+  "get locked inside a shop because they were still browsing",
+  "accidentally join a cult because everyone seemed lovely",
+  "get caught speeding on the way to a speed awareness course",
+  "spend three hours looking for their phone while using the torch on it",
+  "be told to act natural and immediately forget how to walk",
+  "go missing on a night out and be found behind the counter of a takeaway helping out",
+  "wake up with a traffic cone and absolutely no recollection of obtaining it",
+  "cry in a nightclub toilet with someone they met four minutes ago",
+  "tell the bouncer they know the owner when they absolutely don't",
+  "get refused entry to their own surprise party",
+  "spend €150 on drinks but refuse to pay €4 for a taxi home",
+  "order a takeaway, fall asleep and accuse the restaurant of never delivering it",
+  "start a conga line at a funeral",
+  "leave the nightclub with a completely different group of friends",
+  "be carried home while insisting they're the only sober person there",
+  "be the reason the family WhatsApp group has a second WhatsApp group",
+  "say \"I'm not being funny\" before saying something absolutely outrageous",
+  "send a screenshot to the person they're bitching about",
+  "say \"I won't mention any names\" and then describe the person's entire family tree",
+  "have a personal hygiene complaint made against them",
+  "be buried with a wooden spoon so they can continue stirring shite in the afterlife",
+  "turn a minor inconvenience into a six-part Netflix documentary",
+  "say \"It's the principle of it\" before ruining everyone's day over €1.50",
+  "give relationship advice despite having an absolutely shocking romantic history",
+  "survive a zombie apocalypse because the zombies are looking for brains",
+  "appear on RTÉ News in their dressing gown saying, \"It's normally a very quiet estate\"",
+  "spend 45 minutes saying goodbye and another 20 minutes talking through the car window",
+  "get into a heated argument over what constitutes a filling in a chicken fillet roll",
+  "go to a wedding and leave with a centrepiece, six sandwiches and a new best friend",
+  "know someone at an airport on the other side of the world",
+  "say \"I know a shortcut\" and have everyone climbing over a gate in their good clothes",
+  "go to Penneys for socks and come home €180 poorer",
+  "complain about the price of a pint/soda while ordering their ninth",
+  "accidentally attend the wrong funeral and stay because it's too awkward to leave",
+  "put the immersion on and bring financial ruin upon the entire household",
+  "have a secret OnlyFans account",
+  "get caught cheating because their smartwatch displayed the message",
+  "have two families living ten minutes apart and get caught because the children play for the same GAA club",
+  "send their ex €0.01 on Revolut because they've been blocked everywhere else",
+  "get dumped by someone they were never actually going out with",
+  "have a very private breakup that unfolds over 37 Instagram stories",
+  "be arrested abroad and appear in a documentary called \"Irish People Behaving Badly\"",
+  "have their search history read aloud and immediately leave the country",
+  "take a DNA test and ruin Christmas for three separate families",
+  "be the first person to storm out of this game because everyone keeps pointing at them",
+  "pull a sickie and end up on the big screen at Croke Park",
+  "say \"Let me do the talking\" and get everyone arrested",
+  "get into an argument with a child over whose turn it is on the bouncy castle",
+  "get a taxi home from a house party they're hosting",
+  "accidentally like a photo from 2014 while stalking someone on Facebook",
+  "go on The Traitors and accidentally say \"We murdered him\" at breakfast",
+  "get scammed and then defend the scammer because he sounded lovely on the phone",
+  "be escorted out of an all-you-can-eat buffet",
+  "fart and blame the dog",
+  "be the reason a new warning sign has to be put up somewhere",
+  "get down on one knee and hear \"You better not be doing this here\"",
+  "say \"We've decided\" while their partner is clearly hearing it for the first time",
+  "pause their wedding video to point out someone who only gave them €50",
+  "suggest renewing their wedding vows purely because they've lost weight",
+  "secretly Google how much their engagement ring cost",
+  "turn marriage counselling into a competition and ask the therapist who's winning",
+  "pretend to be asleep when their partner starts talking about a sport",
+  "have their wedding fully planned before their partner has even considered proposing",
+  "spend €30,000 on a wedding and get divorced over how the dishwasher is loaded",
+  "accidentally call their partner by their ex's name during their wedding vows",
+  "invite the Mormon missionaries inside and have them desperately trying to leave",
+  "give up tea, coffee and alcohol for a gorgeous Mormon and get caught behind the shed drinking an Irish coffee",
+  "discover they're the bastard child and immediately check if their real father owns any land",
+  "introduce themselves at a family gathering as \"the eldest of the legitimate children\"",
+  "accidentally expose a 30-year-old family secret during a game of charades",
+  "end up in the A&E that requires an elaborate explanation",
+  "accidentally connect their phone to the family television at the worst possible moment",
+  "get caught in a lie because they forgot about the camera doorbell",
+  "pull a muscle trying to be sexy",
+  "accidentally send a voice note to the wrong WhatsApp group",
+  "get the ick watching their partner run for a bus with a backpack on",
+  "get into a fight at a charity event",
+  "be caught on CCTV doing something they specifically denied doing",
+  "go to a psychic, and break up with their significant other because of what was said",
+  "win the Lotto and still ask everyone to Revolut them for the chips",
+  "be banned from a Facebook community group for causing unnecessary drama",
+  "end up in witness protection and check in on Facebook at their new address",
+  "hold up a bank and thank the cashier on the way out",
+  "die attempting something immediately after saying \"Watch this!\"",
+  "demand a recount when absolutely everyone points at them"
 ];
 const TEEN = [
   "still be in bed at 2pm on Christmas Day",
@@ -514,6 +607,7 @@ function buildDeck(){
   let d=[];
   if($("useFamily").checked)d.push(...FAMILY.map(q=>({q,tag:"🎁 Classic"})));
   if($("useCheeky").checked)d.push(...CHEEKY.map(q=>({q,tag:"🍷 Cheeky"})));
+  if($("useExtra").checked)d.push(...EXTRA.map(q=>({q,tag:"🌶️ Extra cheeky"})));
   if($("useTeen").checked)d.push(...TEEN.map(q=>({q,tag:"🎮 Teens"})));
   d=d.filter(c=>!removed.includes(c.q));
   if($("useCustom").checked)d.push(...custom.map(q=>({q,tag:"✍️ Ours",custom:true})));
