@@ -158,7 +158,7 @@
     <p id="phoneJoinNote" class="hidden" style="margin:8px 0 0"><b>📱 Type everyone's names here</b> if you like. Each person then taps their own name on their phone. Anyone not on the list can type their own name on their phone instead.</p>
     <label class="check hidden" id="includeAllBox" style="margin-top:8px"><input type="checkbox" id="includeAll"> 👥 Include all names <span class="muted">(people without a phone can still be voted for)</span></label>
     <div class="chips" id="chips"></div>
-    <p class="muted" style="margin-bottom:0">Best with 3 to 10 people. <span id="phoneLegend" class="hidden">📱 = phone connected. No 📱 = not joined on a phone yet.</span></p>
+    <p class="muted" style="margin-bottom:0">Best with 3 to 20 people. <span id="phoneLegend" class="hidden">📱 = phone connected. No 📱 = not joined on a phone yet.</span></p>
   </div>
 
   <div class="panel">
@@ -166,6 +166,7 @@
     <div class="row" style="gap:24px">
       <label class="check"><input type="checkbox" id="useFamily" checked> 🎁 Classic Christmas <span class="muted">(fine for everyone)</span></label>
       <label class="check"><input type="checkbox" id="useCheeky" checked> 🍷 Cheeky grown-ups <span class="muted">(a bit saucier, still OK with teens around)</span></label>
+      <label class="check"><input type="checkbox" id="useTeen"> 🎮 Teen cousins <span class="muted">(for the teens playing on their own: untick the other two)</span></label>
       <label class="check"><input type="checkbox" id="useCustom" checked> ✍️ Our own (<span id="customCount">0</span>)</label>
     </div>
     <div id="removedRow" class="row hidden" style="margin-top:12px">
@@ -286,6 +287,69 @@ const FAMILY = [
   "sneak the dog some turkey under the table",
   "demand a rematch at every game",
   "break their New Year's resolution by 2 January"
+];
+const TEEN = [
+  "still be in bed at 2pm on Christmas Day",
+  "reply to the group chat at 3am",
+  "get caught on their phone under the table at dinner",
+  "have 47 unread messages and not care",
+  "spend all their Christmas money in one day",
+  "go viral for something embarrassing",
+  "start a TikTok trend",
+  "fall asleep during the Christmas film",
+  "eat an entire tub of Celebrations by themselves",
+  "pretend to be asleep to get out of washing up",
+  "send a message to the wrong group chat",
+  "be famous one day",
+  "become a millionaire before 30",
+  "forget their own password three times in a day",
+  "be the last one ready to leave the house",
+  "win an argument with a parent",
+  "become a famous YouTuber",
+  "survive the longest without their phone",
+  "cry at a sad film and deny it",
+  "laugh at the worst possible moment",
+  "get lost in their own town",
+  "accidentally like an old photo while scrolling",
+  "binge a whole series in one night",
+  "have the most screen time this week",
+  "be secretly good at dancing",
+  "get a weird haircut and pretend they meant it",
+  "forget it's their turn to do a chore",
+  "start a band with their cousins",
+  "invent a new slang word",
+  "win a game of Monopoly and gloat for a week",
+  "rage-quit a video game",
+  "eat cereal for dinner",
+  "survive a zombie apocalypse",
+  "get out of a lesson by being charming",
+  "show up to school in odd socks",
+  "walk into a glass door",
+  "know all the words to a Christmas song",
+  "text 'on my way' while still in bed",
+  "spend an hour choosing what to watch and then watch nothing",
+  "get banned from a family board game",
+  "say 'I'm bored' within an hour of opening presents",
+  "be the funniest person in their class",
+  "become a teacher (and be strict!)",
+  "make the best homemade pizza",
+  "have the most chaotic bedroom",
+  "break a world record",
+  "get stuck in a lift",
+  "take 200 selfies to get one good one",
+  "become a professional gamer",
+  "be the first to try a new food",
+  "wear their new Christmas jumper all week",
+  "be best friends with every pet they meet",
+  "lose their phone while holding it",
+  "move abroad one day",
+  "be in charge of the music and play the same song on repeat",
+  "laugh so hard drink comes out of their nose",
+  "stay up until midnight on New Year's Eve without yawning",
+  "have a secret talent nobody knows about",
+  "get a cousin into trouble and get away with it",
+  "be the first cousin to get their driving licence",
+  "be the one the grown-ups blame when something goes missing"
 ];
 const CHEEKY = [
   "have one too many at the Christmas party",
@@ -427,7 +491,7 @@ function renderChips(){
   $("chips").innerHTML=players.map((p,i)=>`<span class="chip">${i+1}. ${esc(p.name)}${isOnline(p.id)?" 📱":""} <b data-i="${i}">✕</b></span>`).join("")||(mode==="phone"?`<span class="muted">Nobody yet. Type names above, or scan the QR code with your phone.</span>`:`<span class="muted">Add at least 3 players</span>`);
 }
 $("chips").onclick=e=>{if(e.target.dataset.i!==undefined){removedIds.add(players[+e.target.dataset.i].id);players.splice(+e.target.dataset.i,1);save();pushPlayers();renderChips()}};
-function addPlayer(){const n=$("pname").value.trim();if(!n)return;if(players.length>=12){alert("Up to 12 players");return}
+function addPlayer(){const n=$("pname").value.trim();if(!n)return;if(players.length>=20){alert("Up to 20 players");return}
   if(players.some(p=>p.name.toLowerCase()===n.toLowerCase())){alert("That name is already in");return}
   players.push({id:newId(),name:n,won:[]});$("pname").value="";save();pushPlayers();renderChips();$("pname").focus()}
 $("addPlayer").onclick=addPlayer; $("pname").onkeydown=e=>{if(e.key==="Enter")addPlayer()};
@@ -450,6 +514,7 @@ function buildDeck(){
   let d=[];
   if($("useFamily").checked)d.push(...FAMILY.map(q=>({q,tag:"🎁 Classic"})));
   if($("useCheeky").checked)d.push(...CHEEKY.map(q=>({q,tag:"🍷 Cheeky"})));
+  if($("useTeen").checked)d.push(...TEEN.map(q=>({q,tag:"🎮 Teens"})));
   d=d.filter(c=>!removed.includes(c.q));
   if($("useCustom").checked)d.push(...custom.map(q=>({q,tag:"✍️ Ours",custom:true})));
   return shuffle(d);
