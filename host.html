@@ -264,7 +264,8 @@
 </div>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="net.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="net.js?v=6"></script>
 <script>
 // ---------- Questions (all original) ----------
 const FAMILY = [
@@ -738,7 +739,7 @@ document.addEventListener("keydown",e=>{
 });
 
 // ---------- Phone voting ----------
-let srv=null, peer=null, gameCode=null, peerTries=0;
+let srv=null, peer=null, gameCode=null;
 function api(path,body){return new Promise((res,rej)=>{if(!srv)return rej(new Error("not ready"));try{res(JSON.parse(JSON.stringify(srv.handle(path,body||{},true))))}catch(e){rej(e)}})}
 function isOnline(id){return !!(net&&net.players.some(p=>p.id===id&&p.online))}
 function syncPhone(){if(server&&mode==="phone")api("/api/state").then(st=>{net=st;onNet();pushPlayers()}).catch(()=>{})}
@@ -805,37 +806,43 @@ function showJoin(){
   $("gameCode").textContent=gameCode; $("gameCode2").textContent=gameCode;
   $("qrBig").src=$("qrSmall").src=QR.dataUrl(link);
 }
+let relayHost=null, directUp=false, relayUp=false, netNote="";
+function answer(m){
+  let res; try{res=srv.handle(String(m.path),m.body&&typeof m.body==="object"?m.body:{},false)}catch(e){res={ok:false,error:"Something went wrong"}}
+  return{id:m.id,res};
+}
+function showNet(){setNet(directUp||relayUp?"✅ Online! People can join from anywhere.":netNote||"⏳ Connecting to the internet…")}
+function goOnline(){
+  directUp=relayUp=false; netNote=""; showNet();
+  if(relayHost)relayHost.stop();
+  relayHost=RelayHost(gameCode,answer,up=>{relayUp=up;showNet()});
+  startPeer();
+}
 function startPeer(){
-  if(typeof Peer==="undefined"){setNet("⚠ Couldn't load the online part. Check this laptop is on the internet, then refresh the page.");return}
+  if(typeof Peer==="undefined"){netNote="⚠ Couldn't load the online part. Check this laptop is on the internet, then refresh the page.";return showNet()}
   if(peer&&!peer.destroyed)peer.destroy();
-  peer=new Peer(MLT_PREFIX+gameCode);
-  peer.on("open",()=>{peerTries=0;setNet("✅ Online! People can join from anywhere.")});
-  peer.on("connection",conn=>{
-    conn.on("data",m=>{
-      if(!m||typeof m!=="object")return;
-      let res; try{res=srv.handle(String(m.path),m.body&&typeof m.body==="object"?m.body:{},false)}catch(e){res={ok:false,error:"Something went wrong"}}
-      try{conn.send({id:m.id,res})}catch(e){}
-    });
-  });
-  peer.on("disconnected",()=>{setNet("⏳ Reconnecting…");setTimeout(()=>{if(peer&&!peer.destroyed&&peer.disconnected)peer.reconnect()},2000)});
-  peer.on("error",e=>{
-    if(e.type==="peer-unavailable")return;            // a phone went away: not our problem
-    peerTries++;
+  const p=peer=new Peer(MLT_PREFIX+gameCode), live=()=>p===peer;
+  p.on("open",()=>{if(live()){directUp=true;showNet()}});
+  p.on("connection",conn=>conn.on("data",m=>{if(!m||typeof m!=="object")return;try{conn.send(answer(m))}catch(e){}}));
+  p.on("disconnected",()=>{if(!live())return;directUp=false;netNote="⏳ Reconnecting…";showNet();setTimeout(()=>{if(live()&&!p.destroyed&&p.disconnected)p.reconnect()},2000)});
+  p.on("error",e=>{
+    if(!live()||e.type==="peer-unavailable"||e.type==="webrtc")return;   // one phone's trouble: not ours
+    directUp=false;
     // after a refresh the old game code can take up to a minute to free up
-    setNet(e.type==="unavailable-id"?"⏳ Getting the game code ready (this can take up to a minute after a refresh)…":"⚠ Lost the internet connection. Trying again…");
-    peer.destroy(); setTimeout(startPeer,e.type==="unavailable-id"?5000:4000);
+    netNote=e.type==="unavailable-id"?"⏳ Getting the game code ready (this can take up to a minute after a refresh)…":"⚠ Lost the internet connection. Trying again…";
+    showNet(); p.destroy(); setTimeout(()=>{if(live())startPeer()},5000);
   });
 }
 $("newCode").onclick=e=>{e.preventDefault();
   if(!confirm("Make a new game code? Anyone already connected will need to join again with the new code."))return;
-  gameCode=newGameCode();try{localStorage.setItem("mlt_code",JSON.stringify(gameCode))}catch(x){}showJoin();setNet("⏳ Connecting to the internet…");startPeer()};
+  gameCode=newGameCode();try{localStorage.setItem("mlt_code",JSON.stringify(gameCode))}catch(x){}showJoin();goOnline()};
 async function initServer(){
   srv=new MLTServer(); server=true;
   gameCode=load("mlt_code",null)||newGameCode(); try{localStorage.setItem("mlt_code",JSON.stringify(gameCode))}catch(e){}
   if(mode!=="phone"){save();mode="phone";players=lists.phone||(lists.phone=[]);picked.clear();save();renderChips()}
   showJoin(); applyMode(); syncPhone();
   setInterval(()=>api("/api/state").then(st=>{net=st;onNet()}).catch(()=>{}),700);
-  startPeer();
+  goOnline();
 }
 
 // stop Space/Enter re-clicking the last button pressed

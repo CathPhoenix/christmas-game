@@ -34,7 +34,8 @@
 <main id="app"><div class="msg">Connecting…</div></main>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="net.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="net.js?v=6"></script>
 <script>
 const app=document.getElementById("app");
 const dev=localStorage.getItem("mlt_dev")||(()=>{const d=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem("mlt_dev",d);return d})();
@@ -45,44 +46,56 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 // ---------- Talking to the host laptop over the internet ----------
 let code=cleanCode(new URLSearchParams(location.search).get("g"))||"";
 if(code.length!==4)code="";
-let peer=null, conn=null, connOpen=false, reqSeq=0, waiting={}, notFound=0, connecting=false;
+let peer=null, conn=null, relay=null, route="", reqSeq=0, waiting={}, notFound=0, tryNo=0, fails=0, linkStart=0;
+const forceRelay=new URLSearchParams(location.search).has("relay");   // for testing the backup route
 if(code&&localStorage.getItem("mltj_code")!==code){localStorage.setItem("mltj_code",code);me="";localStorage.removeItem("mlt_me")}
-let connStart=0;
+// Try a direct connection first; if that hasn't worked after 4 seconds, try the backup relays too.
+// Whichever connects first is used.
+function dropLink(){
+  tryNo++; route=""; waiting={};
+  try{if(peer)peer.destroy()}catch(e){} try{if(relay)relay.stop()}catch(e){}
+  peer=conn=relay=null;
+}
+function gotAnswer(m){if(m&&waiting[m.id]){waiting[m.id](m.res);delete waiting[m.id]}}
 function connect(){
-  if(!code||connecting)return; connecting=true; connStart=Date.now();
-  if(typeof Peer==="undefined"){connecting=false;return draw("nolib",`<div class="msg"><div class="big">📡</div>Couldn't load the game.<br>Check you're connected to the internet, then refresh.</div>`)}
-  const go=()=>{
-    conn=peer.connect(MLT_PREFIX+code,{reliable:true});
-    conn.on("open",()=>{connOpen=true;connecting=false;notFound=0;poll()});
-    conn.on("data",m=>{if(m&&waiting[m.id]){waiting[m.id](m.res);delete waiting[m.id]}});
-    conn.on("close",()=>{connOpen=false;connecting=false;setTimeout(connect,1500)});
-    conn.on("error",()=>{connOpen=false;connecting=false});
+  dropLink(); if(!code)return;
+  const t=tryNo, live=()=>t===tryNo; linkStart=Date.now(); fails=0;
+  const ready=r=>{
+    if(!live()||route)return; route=r; notFound=0;
+    if(r==="direct"){if(relay)relay.stop();relay=null}else{try{if(peer)peer.destroy()}catch(e){}peer=conn=null}
+    poll();
   };
-  if(!peer||peer.destroyed){
-    peer=new Peer();
-    peer.on("open",go);
-    peer.on("error",e=>{connOpen=false;connecting=false;
-      if(e.type==="peer-unavailable"){notFound++;render()}
-      if(peer.destroyed||e.type!=="peer-unavailable"){try{peer.destroy()}catch(x){}peer=null}
-      setTimeout(connect,2500)});
-    peer.on("disconnected",()=>{try{peer.reconnect()}catch(x){}});
-  }else go();
+  const startRelay=()=>{if(live()&&!route&&!relay)relay=RelayPhone(code,()=>ready("relay"),m=>{if(live())gotAnswer(m)})};
+  if(typeof Peer==="undefined"||forceRelay)return startRelay();
+  setTimeout(startRelay,4000);
+  const p=peer=new Peer();
+  p.on("open",()=>{
+    if(!live()||route)return;
+    const c=conn=p.connect(MLT_PREFIX+code,{reliable:true});
+    c.on("open",()=>ready("direct"));
+    c.on("data",m=>{if(live())gotAnswer(m)});
+    c.on("close",()=>{if(live()&&route==="direct")connect()});
+  });
+  p.on("error",e=>{if(!live()||route)return;if(e.type==="peer-unavailable"){notFound++;render()}startRelay()});
 }
 function rpc(path,body){
   return new Promise((res,rej)=>{
-    if(!connOpen)return rej(new Error("offline"));
+    if(!route)return rej(new Error("offline"));
     const id=++reqSeq; waiting[id]=res;
-    setTimeout(()=>{if(waiting[id]){delete waiting[id];rej(new Error("timeout"))}},5000);
-    try{conn.send({id,path,body})}catch(e){delete waiting[id];rej(e)}
+    setTimeout(()=>{if(waiting[id])delete waiting[id];rej(new Error("timeout"))},5000);
+    try{const x=(route==="direct"?conn:relay).send({id,path,body});if(x&&x.catch)x.catch(rej)}catch(e){delete waiting[id];rej(e)}
   });
 }
 async function poll(){
   if(!code)return askCode();
-  if(connecting&&Date.now()-connStart>15000){connecting=false;try{conn&&conn.close()}catch(e){}connect()}
-  if(!connOpen){offline++;render();return}
-  try{st=await rpc("/api/state",{me,dev});offline=0}catch(e){offline++}
+  if(!route){offline++;if(Date.now()-linkStart>25000)connect();render();return}
+  const t=tryNo;
+  try{const x=await rpc("/api/state",{me,dev});if(t!==tryNo)return;st=x;offline=0;fails=0}
+  catch(e){if(t!==tryNo)return;offline++;if(++fails>=4)connect()}      // the link has gone quiet: start again
   render();
 }
+// coming back to the page after the phone was locked: check the link straight away
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&code)poll()});
 function askCode(){
   const key=`code|${err}`; if(key===lastKey)return; lastKey=key;
   app.innerHTML=`<div class="msg" style="padding-bottom:6px"><div class="big">🎅</div></div><h2>Type the game code</h2>${err?`<div class="err">${esc(err)}</div>`:""}
@@ -94,12 +107,12 @@ function askCode(){
   document.getElementById("go").onclick=go;
   document.getElementById("code").onkeydown=e=>{if(e.key==="Enter")go()};
 }
-function changeCode(){code="";connOpen=false;st=null;try{if(conn)conn.close()}catch(e){}history.replaceState(null,"","./");lastKey="";askCode()}
+function changeCode(){code="";dropLink();st=null;notFound=0;history.replaceState(null,"","./");lastKey="";askCode()}
 setInterval(poll,1000); if(code)connect(); poll();
 
 function render(){
   if(!code)return askCode();
-  if(notFound>=2&&!connOpen)return draw("nf"+notFound,`<div class="msg"><div class="big">🔎</div>Can't find game <b>${esc(code)}</b>.<br>Check the code on the big screen.<br><small>Still trying…</small></div><div class="foot"><a href="#" id="chg">Type a different code</a></div>`,()=>{document.getElementById("chg").onclick=e=>{e.preventDefault();changeCode()}});
+  if(notFound&&!route&&Date.now()-linkStart>12000)return draw("nf",`<div class="msg"><div class="big">🔎</div>Can't find game <b>${esc(code)}</b>.<br>Check the code on the big screen.<br><small>Still trying…</small></div><div class="foot"><a href="#" id="chg">Type a different code</a></div>`,()=>{document.getElementById("chg").onclick=e=>{e.preventDefault();changeCode()}});
   if(offline>3||!st)return draw("off"+(st?1:0),`<div class="msg"><div class="big">📡</div>${st?"Lost touch with the game. Reconnecting…":"Connecting to game <b>"+esc(code)+"</b>…"}</div><div class="foot"><a href="#" id="chg">Type a different code</a></div>`,()=>{document.getElementById("chg").onclick=e=>{e.preventDefault();changeCode()}});
   const mine=st.players.find(p=>p.id===me);
   if(me&&(!mine||mine.taken)){me="";localStorage.removeItem("mlt_me")}

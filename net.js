@@ -138,3 +138,73 @@ const QR=(()=>{
   }
   return{make,svg,dataUrl:t=>"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg(t))};
 })();
+
+// ---------- Backup route: public message relays ----------
+// Some phones (often on mobile data) can't connect straight to the laptop. They use a free
+// public relay instead. Each phone agrees a secret key with the laptop first, so the relay
+// only ever carries scrambled messages. Two relays are used in case one is down.
+const RELAYS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt"];
+const relayTopic=code=>"mlt-xmas-game/"+code;
+const relayOpts=()=>({clientId:"mlt"+Math.random().toString(36).slice(2,14),connectTimeout:12000,reconnectPeriod:3000,keepalive:30,clean:true});
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const ECDH={name:"ECDH",namedCurve:"P-256"};
+const makeKeys=async()=>{const k=await crypto.subtle.generateKey(ECDH,false,["deriveKey"]);return{priv:k.privateKey,pub:b64(await crypto.subtle.exportKey("raw",k.publicKey))}};
+const sharedKey=async(priv,pub)=>crypto.subtle.deriveKey({name:"ECDH",public:await crypto.subtle.importKey("raw",unb64(pub),ECDH,false,[])},priv,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+const seal=async(key,obj)=>{const iv=crypto.getRandomValues(new Uint8Array(12));return{iv:b64(iv),d:b64(await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(JSON.stringify(obj))))}};
+const unseal=async(key,m)=>JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(m.iv)},key,unb64(m.d))));
+
+// Laptop side. handle(msg) returns the answer; onStatus(true/false) says if any relay is up.
+function RelayHost(code,handle,onStatus){
+  const top=relayTopic(code),keys=new Map(),up=new Set(),mine=makeKeys(); let clients=[],stopped=false;
+  if(typeof mqtt==="undefined"||!crypto.subtle)return{stop(){}};
+  clients=RELAYS.map((url,n)=>{
+    const c=mqtt.connect(url,relayOpts());
+    c.on("connect",()=>c.subscribe(top+"/h",e=>{if(!e&&!stopped){up.add(n);onStatus(true)}}));
+    c.on("close",()=>{up.delete(n);if(!stopped)onStatus(up.size>0)});
+    c.on("error",()=>{});
+    c.on("message",async(t,raw)=>{
+      try{
+        if(raw.length>8000)return;
+        const m=JSON.parse(raw.toString()),pid=String(m.p||""); if(!/^[a-z0-9]{8,40}$/.test(pid))return;
+        const reply=o=>{if(!stopped)c.publish(top+"/p/"+pid,JSON.stringify(o))};
+        if(m.k){
+          const old=keys.get(pid);
+          if(!old||old.pub!==m.k){if(keys.size>300)keys.delete(keys.keys().next().value);keys.set(pid,{pub:m.k,key:await sharedKey((await mine).priv,m.k)})}
+          return reply({k:(await mine).pub});
+        }
+        const k=keys.get(pid); if(!k)return reply({reset:1});      // laptop was refreshed: say hello again
+        reply(await seal(k.key,handle(await unseal(k.key,m))));
+      }catch(e){}
+    });
+    return c;
+  });
+  return{stop(){stopped=true;clients.forEach(c=>{try{c.end(true)}catch(e){}})}};
+}
+
+// Phone side. onOpen() once the laptop answers; onMsg(answer) for each reply.
+function RelayPhone(code,onOpen,onMsg){
+  const top=relayTopic(code),pid=Math.random().toString(36).slice(2).padEnd(10,"0")+Date.now().toString(36),mine=makeKeys();
+  let key=null,via=null,stopped=false,clients=[];
+  if(typeof mqtt==="undefined"||!crypto.subtle)return{stop(){},send(){throw new Error("no relay")}};
+  const hello=async c=>{const k=(await mine).pub;if(!stopped&&c.connected)c.publish(top+"/h",JSON.stringify({p:pid,k}))};
+  clients=RELAYS.map(url=>{
+    const c=mqtt.connect(url,relayOpts());
+    c.on("connect",()=>c.subscribe(top+"/p/"+pid,()=>{if(!key)hello(c)}));
+    c.on("error",()=>{});
+    c.on("message",async(t,raw)=>{
+      try{
+        const m=JSON.parse(raw.toString()); if(stopped)return;
+        if(m.reset){key=null;via=null;return hello(c)}
+        if(m.k){if(key)return;const k=await sharedKey((await mine).priv,m.k);if(key||stopped)return;key=k;via=c;return onOpen()}
+        if(key)onMsg(await unseal(key,m));
+      }catch(e){}
+    });
+    return c;
+  });
+  const again=setInterval(()=>{if(!key)clients.forEach(hello)},2500);
+  return{
+    stop(){stopped=true;clearInterval(again);clients.forEach(c=>{try{c.end(true)}catch(e){}})},
+    async send(msg){if(!key||!via)throw new Error("not ready");const c=via,s=await seal(key,msg);c.publish(top+"/h",JSON.stringify({p:pid,...s}))}
+  };
+}
